@@ -9,6 +9,7 @@ source "$ROOT_DIR/scripts/utils/lists.sh"
 source "$ROOT_DIR/scripts/utils/dry-run.sh"
 source "$ROOT_DIR/scripts/utils/host.sh"
 source "$ROOT_DIR/scripts/utils/ui.sh"
+source "$ROOT_DIR/scripts/utils/brew-skip.sh"
 
 is_root() {
   [ "${EUID:-$(id -u)}" -eq 0 ]
@@ -169,6 +170,29 @@ install_aur() {
   run sudo -u "${AUR_USER}" yay -S --needed --noconfirm "${packages[@]}"
 }
 
+# Runs brew bundle on the Brewfile $1, without the entries of the brew skip file when this machine has one (a managed Mac
+# whose portal installs some apps, see scripts/detect-managed-apps.sh). Sets failed to 1 when the bundle fails.
+bundle_brewfile() {
+  local file="$1"
+  local skip_file skipped filtered
+
+  skip_file="$(brew_skip_file)"
+  if [ ! -f "$skip_file" ]; then
+    run brew bundle --file "$file" || failed=1
+    return 0
+  fi
+
+  skipped="$(brewfile_skipped_names "$file" "$skip_file" | paste -sd ' ' -)"
+  if [ -n "$skipped" ]; then
+    echo "Skipping from $(display_path "$file") (listed in $(display_path "$skip_file")): $skipped"
+  fi
+
+  filtered="$(mktemp "${TMPDIR:-/tmp}/Brewfile.XXXXXX")"
+  filter_brewfile "$file" "$skip_file" "$filtered"
+  run brew bundle --file "$filtered" || failed=1
+  rm -f "$filtered"
+}
+
 install_brew() {
   local brewfile="$PACKAGES_DIR/Brewfile"
   local failed=0
@@ -197,14 +221,14 @@ install_brew() {
     fi
   fi
 
-  run brew bundle --file "$brewfile" || failed=1
+  bundle_brewfile "$brewfile"
 
   find_host_list Brewfile Brewfile
   if [ -n "$host_list" ]; then
     if is_dry_run; then
       describe_list "$host_list"
     fi
-    run brew bundle --file "$host_list" || failed=1
+    bundle_brewfile "$host_list"
   fi
 
   if [ "$failed" -ne 0 ]; then
