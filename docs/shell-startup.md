@@ -88,7 +88,7 @@ The same chain, as a tree, with the blocks inside each file in the order the cod
 
 ## 3. Overlay resolution
 
-An overlay is a directory of optional files for one OS or one host. `host_overlay_dir` (`scripts/utils/host.sh` lines 24-43) is the single place that decides which directory is "the overlay of this machine", and everything that reads a host overlay goes through it or `host_id`/`host_script`, which call it: the zsh loader (`config/zsh/bootstrap.zsh` line 24), `scripts/install-dotfiles.sh`'s `link_git_host` (lines 345-374), `scripts/install-packages.sh`'s `find_host_list` (lines 27-43), and `scripts/install.sh`'s `host_script` (lines 84-91). `migrate_legacy` (lines 108-144) and `config/zsh/.zshenv`'s `local.zshenv` read (lines 84-89) no longer go through a host overlay at all: the first only ever removes a link, and the second reads a plain machine-local file.
+An overlay is a directory of optional files for one OS or one host. `host_overlay_dir` (`scripts/utils/host.sh` lines 24-43) is the single place that decides which directory is "the overlay of this machine", and everything that reads a host overlay goes through it or `host_id`/`host_script`, which call it: the zsh loader (`config/zsh/bootstrap.zsh` line 24), `scripts/install-dotfiles.sh`'s `link_git_host` (lines 345-374), `scripts/install-packages.sh`'s `find_host_list` (lines 28-44), and `scripts/install.sh`'s `host_script` (lines 84-91). `migrate_legacy` (lines 108-144) and `config/zsh/.zshenv`'s `local.zshenv` read (lines 84-89) no longer go through a host overlay at all: the first only ever removes a link, and the second reads a plain machine-local file.
 
 It takes the first of these two directories that exists, and does not merge the two: a private overlay missing a file does not fall back to the public one's copy of that file (`overlays/README.md` lines 20-28).
 
@@ -105,7 +105,7 @@ Which files inside an overlay get read, by what, and when:
 |---|---|---|
 | `zsh/exports.zsh`, `zsh/aliases.zsh`, `zsh/functions.zsh`, `zsh/extra.zsh`, `zsh/bootstrap.zsh` | `load_overlay` in `config/zsh/bootstrap.zsh` (lines 10-17) | interactive shells, after the shared files of the same names |
 | `git/config` | `link_git_host` in `scripts/install-dotfiles.sh` (lines 345-374), host overlays only | the `dotfiles` install step, linked to `config/git/host` |
-| `Brewfile`, `packages/pacman.txt`, `packages/apt.txt` | `find_host_list` plus `install_brew`/`install_pacman`/`install_apt` in `scripts/install-packages.sh` (lines 27-43, 78-213), host overlays only | the `packages` install step, after the shared list |
+| `Brewfile`, `packages/pacman.txt`, `packages/apt.txt` | `find_host_list` plus `install_brew`/`install_pacman`/`install_apt` in `scripts/install-packages.sh` (lines 28-44, 79-282), host overlays only | the `packages` install step, after the shared list |
 | `install.sh` | `host_script` in `scripts/install.sh` (lines 84-91) | the `host` install step, last |
 
 `overlays/host/example/` has one line of each kind, commented out, as the documented shape; the real host overlays live only in the private repo (`overlays/README.md` lines 88-105).
@@ -143,7 +143,7 @@ Both includes are at the end of `config/git/config` (lines 152-154 and 156-158),
 | Step | Skip variable | Reads | Touches network | On failure |
 |---|---|---|---|---|
 | `private` | `DOTFILES_SKIP_PRIVATE` | `DOTFILES_PRIVATE_REPO`, clones or pulls to `DOTFILES_PRIVATE` (`scripts/install-private.sh`) | yes | warns |
-| `packages` | `DOTFILES_SKIP_PACKAGES` | `packages/{Brewfile,apt.txt,pacman.txt,aur.txt}`, plus the host overlay's `Brewfile`/`packages/apt.txt`/`packages/pacman.txt` (`scripts/install-packages.sh` lines 27-213) | yes | stops the run |
+| `packages` | `DOTFILES_SKIP_PACKAGES` | `packages/{Brewfile,apt.txt,pacman.txt,aur.txt}`, plus the host overlay's `Brewfile`/`packages/apt.txt`/`packages/pacman.txt` (`scripts/install-packages.sh` lines 28-282) | yes | stops the run |
 | `dotfiles` | `DOTFILES_SKIP_DOTFILES` | `config/links` and the host overlay's `git/config` (`scripts/install-dotfiles.sh`) | no | stops the run |
 | `shell` | `DOTFILES_SKIP_SHELL` | `config/zsh/.zshenv` (sourced to resolve paths), clones oh-my-zsh, Powerlevel10k, the two zsh plugins, tpm (`scripts/install-shell.sh` lines 19-48) | yes | stops the run |
 | `mise` | `DOTFILES_SKIP_MISE` | `config/mise/config.toml` (`scripts/install-mise.sh`) | yes | warns |
