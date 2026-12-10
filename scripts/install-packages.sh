@@ -9,6 +9,7 @@ source "$ROOT_DIR/scripts/utils/lists.sh"
 source "$ROOT_DIR/scripts/utils/dry-run.sh"
 source "$ROOT_DIR/scripts/utils/host.sh"
 source "$ROOT_DIR/scripts/utils/ui.sh"
+source "$ROOT_DIR/scripts/utils/brew-skip.sh"
 
 is_root() {
   [ "${EUID:-$(id -u)}" -eq 0 ]
@@ -169,11 +170,72 @@ install_aur() {
   run sudo -u "${AUR_USER}" yay -S --needed --noconfirm "${packages[@]}"
 }
 
+# Runs brew bundle on the Brewfile $1, without the entries of the brew skip file $2 (empty when this machine has none; a
+# managed Mac whose portal installs some apps, see scripts/detect-managed-apps.sh). Sets failed to 1 when the bundle fails and
+# adds the skip file entries that matched to skip_hits, which install_brew declares. A dry run makes no copy, it says what it would filter.
+# The copy is removed on every way out, a signal included (this resets the EXIT, HUP, INT and TERM traps).
+bundle_brewfile() {
+  local file="$1"
+  local skip_file="$2"
+  local skipped hits dir filtered=""
+
+  if [ -z "$skip_file" ]; then
+    run brew bundle --file "$file" || failed=1
+    return 0
+  fi
+
+  skipped="$(brewfile_skipped_names "$file" "$skip_file" | paste -sd ' ' -)"
+  if [ -z "$skipped" ]; then
+    run brew bundle --file "$file" || failed=1
+    return 0
+  fi
+
+  hits="$(brewfile_skip_hits "$file" "$skip_file")"
+  skip_hits="$skip_hits$hits"$'\n'
+  echo "Skipping from $(display_path "$file") (listed in $(display_path "$skip_file")): $skipped"
+
+  if is_dry_run; then
+    echo "would run: brew bundle --file $(quote_arg "$file") (a copy without those entries, made at run time)"
+    return 0
+  fi
+
+  for dir in "${TMPDIR:-}" /tmp; do
+    [ -n "$dir" ] || continue
+    if filtered="$(mktemp "$dir/Brewfile.XXXXXX" 2>/dev/null)"; then
+      break
+    fi
+    filtered=""
+  done
+  if [ -z "$filtered" ]; then
+    report_warning "Could not create a temporary file for $(display_path "$file") without its skipped entries, so brew bundle did not run on it. Check that TMPDIR (or /tmp) is a writable directory."
+    return 0
+  fi
+
+  BREW_SKIP_COPY="$filtered"
+  trap 'rm -f "$BREW_SKIP_COPY"' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  filter_brewfile "$file" "$skip_file" "$filtered"
+  run brew bundle --file "$filtered" || failed=1
+  trap - EXIT HUP INT TERM
+  rm -f "$filtered"
+}
+
 install_brew() {
   local brewfile="$PACKAGES_DIR/Brewfile"
   local failed=0
+  local skip_file skip_hits="" unmatched
 
   [ -f "$brewfile" ] || { echo "Missing $brewfile" >&2; exit 1; }
+
+  skip_file="$(brew_skip_file)"
+  if [ ! -f "$skip_file" ]; then
+    skip_file=""
+  elif [ ! -r "$skip_file" ]; then
+    report_warning "The brew skip file $(display_path "$skip_file") cannot be read, so nothing is skipped. Fix its permissions or remove it."
+    skip_file=""
+  fi
 
   if is_dry_run; then
     describe_list "$brewfile"
@@ -197,14 +259,21 @@ install_brew() {
     fi
   fi
 
-  run brew bundle --file "$brewfile" || failed=1
+  bundle_brewfile "$brewfile" "$skip_file"
 
   find_host_list Brewfile Brewfile
   if [ -n "$host_list" ]; then
     if is_dry_run; then
       describe_list "$host_list"
     fi
-    run brew bundle --file "$host_list" || failed=1
+    bundle_brewfile "$host_list" "$skip_file"
+  fi
+
+  if [ -n "$skip_file" ]; then
+    unmatched="$(brew_skip_unmatched "$skip_file" "$skip_hits" | paste -sd ' ' -)"
+    if [ -n "$unmatched" ]; then
+      report_warning "Names in $(display_path "$skip_file") that match no Brewfile entry: $unmatched (a formula is written brew:<name>, a cask by its name alone)."
+    fi
   fi
 
   if [ "$failed" -ne 0 ]; then

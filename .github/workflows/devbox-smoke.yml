@@ -42,6 +42,9 @@ jobs:
       - name: Mise shims on PATH
         run: ci/mise-shims-test.sh
 
+      - name: Brew skip file
+        run: ci/brew-skip-test.sh
+
   shell-startup:
     runs-on: ubuntu-latest
     steps:
