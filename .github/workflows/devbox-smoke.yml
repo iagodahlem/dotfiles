@@ -45,6 +45,9 @@ jobs:
       - name: Brew skip file
         run: ci/brew-skip-test.sh
 
+      - name: 1Password SSH agent
+        run: ci/onepassword-ssh-test.sh
+
   shell-startup:
     runs-on: ubuntu-latest
     steps:
