@@ -7,7 +7,8 @@
 # op-ssh-sign inside, and when EITHER of these holds:
 # - DOTFILES_ONEPASSWORD_SSH=1 is set (the explicit opt-in), or
 # - it is safe to tell: 1Password's agent socket exists, ~/.ssh/config and every file it includes have no IdentityAgent line of the person's own
-#   (the managed snippet below does not count), and git has no gpg.ssh.program set outside the managed block.
+#   (the managed snippet below does not count), git has no gpg.ssh.program set outside the managed block, and the private key file for the key
+#   git signs with is not on disk (user.signingkey, ~/.ssh/id_ed25519.pub by default, without its .pub).
 # Otherwise it prints one line saying why it skipped and how to opt in. DOTFILES_SKIP_ONEPASSWORD_SSH=1 skips it always.
 #
 # What it writes when it runs:
@@ -104,8 +105,13 @@ git_local_block() {
 # Whether config/git/local holds nothing of the person's own: missing, empty, or only the managed block above. The identity warning asks this
 # instead of `-s`, so the block does not hide that no identity is set yet.
 git_local_is_empty() {
+  local body
+
   [ ! -e "$1" ] && return 0
-  [ -z "$(git_local_without_block "$1" | tr -d '[:space:]')" ]
+  # a file that cannot be read may hold an identity: it is not empty, and awk's error stays off the terminal
+  [ -r "$1" ] || return 1
+  body="$(git_local_without_block "$1" 2>/dev/null)" || return 1
+  [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]
 }
 
 # The permission bits of a file as chmod takes them, from GNU or BSD stat.
@@ -254,6 +260,29 @@ ssh_config_own_agent() {
   return 1
 }
 
+# The private key file that goes with the key git signs with, one path, when it exists on disk; returns 1 when there is none. The key is
+# user.signingkey (~/.ssh/id_ed25519.pub when git has none, a leading ~ means the home), the private file is the same path without .pub. A key
+# given inline (key::... or ssh-...) has no file, so nothing is found for it.
+onepassword_private_key_on_disk() {
+  local key priv
+
+  key="$(git -C "$HOME" config --get user.signingkey 2>/dev/null || true)"
+  [ -n "$key" ] || key="$HOME/.ssh/id_ed25519.pub"
+  # the tilde is literal on purpose: it is the text git holds, expanded here
+  # shellcheck disable=SC2088
+  case "$key" in
+    "key::"* | "ssh-"* | "ecdsa-"* | "sk-"*) return 1 ;;
+    "~") key="$HOME" ;;
+    "~/"*) key="$HOME/${key#"~/"}" ;;
+  esac
+  priv="${key%.pub}"
+  if [ -f "$priv" ] || [ -L "$priv" ]; then
+    printf '%s\n' "$priv"
+    return 0
+  fi
+  return 1
+}
+
 # Warns when the managed block in $1 (config/git/local) points git at an op-ssh-sign that is not there: every signed commit fails until the block
 # or the app is back.
 onepassword_warn_stale_block() {
@@ -303,6 +332,10 @@ onepassword_ssh_applies() {
   sock="$(onepassword_sock_file)"
   if [ ! -e "$sock" ]; then
     echo "1password ssh: skipped, 1Password's SSH agent is not on (no $(display_path "$sock")): turn on \"Use the SSH agent\" in 1Password > Settings > Developer, or $how"
+    return "$OP_SKIP"
+  fi
+  if where="$(onepassword_private_key_on_disk)"; then
+    echo "1password ssh: skipped, the private key $(display_path "$where") for git signing is on this Mac, so git may be signing with it already: $how"
     return "$OP_SKIP"
   fi
   if [ -e "$HOME/.ssh/config" ] || [ -L "$HOME/.ssh/config" ]; then

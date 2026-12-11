@@ -81,7 +81,7 @@ mosh --version
 When the private key lives only in 1Password, with no key file on this Mac, the `dotfiles` step of the installer can wire ssh and git to 1Password's agent. It never takes over a Mac that already authenticates or signs another way, so it runs on macOS only when BOTH hold:
 
 - `/Applications/1Password.app` exists with `Contents/MacOS/op-ssh-sign` inside, so install 1Password first (the Brewfile does, then the step finds it on the same run).
-- Either `DOTFILES_ONEPASSWORD_SSH=1` is set (the explicit opt-in), or the Mac is safe to take: 1Password's agent socket exists (turn on "Use the SSH agent" below first, then rerun the step), `~/.ssh/config` and every file it includes have no `IdentityAgent` line of your own, and git has no `gpg.ssh.program` set outside the installer's marked block.
+- Either `DOTFILES_ONEPASSWORD_SSH=1` is set (the explicit opt-in), or the Mac is safe to take: 1Password's agent socket exists (turn on "Use the SSH agent" below first, then rerun the step), `~/.ssh/config` and every file it includes have no `IdentityAgent` line of your own, git has no `gpg.ssh.program` set outside the installer's marked block, and the private key file for the key git signs with is not on disk (`user.signingkey`, which is `~/.ssh/id_ed25519.pub` in `config/git/config`, with `~` expanded and `.pub` dropped, so `~/.ssh/id_ed25519` by default). A Mac that signs with that key file today skips the step, since pointing git at 1Password's signer would break every signed commit.
 
 Otherwise it prints one line saying why it skipped and how to opt in, and writes nothing. `DOTFILES_SKIP_ONEPASSWORD_SSH=1` is the opt-out and wins over everything. When it runs it does three things and prints the manual steps at the end:
 
@@ -99,7 +99,7 @@ What the installer cannot do, in this order:
 4. On GitHub, under Settings > SSH and GPG keys, add that public key twice: as an authentication key and as a signing key.
 5. Check it with `ssh -T git@github.com`.
 
-Fallback, when 1Password is not on this machine or you want a key file: run `ssh-keygen -t ed25519` and give it a passphrase, set `AddKeysToAgent yes` and `UseKeychain yes` under `Host *` in `~/.ssh/config`, load it once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`, and add the public key to GitHub as an authentication key and a signing key. Without the app, with its own agent or signer, or with `DOTFILES_SKIP_ONEPASSWORD_SSH=1`, the installer writes none of the above, and git signs with `ssh-keygen`, the default `gpg.ssh.program`.
+Fallback, when 1Password is not on this machine or you want a key file: run `ssh-keygen -t ed25519` and give it a passphrase, set `AddKeysToAgent yes` and `UseKeychain yes` under `Host *` in `~/.ssh/config`, load it once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`, and add the public key to GitHub as an authentication key and a signing key. Without the app, with its own agent or signer, with that key file on disk (unless `DOTFILES_ONEPASSWORD_SSH=1` is set), or with `DOTFILES_SKIP_ONEPASSWORD_SSH=1`, the installer writes none of the above, and git signs with `ssh-keygen`, the default `gpg.ssh.program`.
 
 ## Machine profile
 

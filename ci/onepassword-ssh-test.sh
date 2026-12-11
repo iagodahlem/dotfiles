@@ -653,5 +653,64 @@ has "$out" "warning:" || fail "app removed: nothing said that signing is broken:
 has "$out" "not there" || fail "app removed: the warning does not say the signer is gone: $out"
 grep -qF "op-ssh-sign" "$GIT_LOCAL_FILE" || fail "app removed: the block was dropped"
 
+# Case 27 (COR1, a private key on disk for the signing key): the default gate skips, whichever way git names the key; the opt-in still wires it.
+key_case() {
+  local label="$1"
+  before="$(snap)"
+  run
+  [ "$before" = "$(snap)" ] || fail "key on disk ($label): something was written"
+  [ "$rc" -eq 0 ] || fail "key on disk ($label): status $rc"
+  has "$out" "skipped" || fail "key on disk ($label): no skip line: $out"
+  has "$out" "private key" || fail "key on disk ($label): the line does not say why: $out"
+  has "$out" "DOTFILES_ONEPASSWORD_SSH=1" || fail "key on disk ($label): the line does not name the opt-in: $out"
+  DOTFILES_ONEPASSWORD_SSH=1 step >/dev/null
+  [ "$(head -n 1 "$HOME/.ssh/config")" = "$INCLUDE" ] || fail "key on disk ($label), opt-in: not wired"
+}
+reset
+with_app
+mkdir -p "$HOME/.ssh"
+: > "$HOME/.ssh/id_ed25519"
+key_case "default key"
+reset
+with_app
+mkdir -p "$HOME/.ssh" "$XDG_CONFIG_HOME/git"
+: > "$HOME/.ssh/work_key"
+printf '%s\n' '[user]' '  signingkey = ~/.ssh/work_key.pub' > "$XDG_CONFIG_HOME/git/config"
+key_case "user.signingkey with a tilde"
+rm -rf "$XDG_CONFIG_HOME/git"
+reset
+with_app
+mkdir -p "$HOME/.ssh"
+: > "$HOME/.ssh/work_key"
+printf '[user]\n  signingkey = %s\n' "$HOME/.ssh/work_key.pub" > "$HOME/.gitconfig"
+key_case "user.signingkey absolute"
+# a key file that git does not sign with does not block the step, and neither does a public key alone
+reset
+with_app
+mkdir -p "$HOME/.ssh"
+: > "$HOME/.ssh/id_rsa"
+printf '[user]\n  signingkey = ~/.ssh/other.pub\n' > "$HOME/.gitconfig"
+run
+[ "$(head -n 1 "$HOME/.ssh/config")" = "$INCLUDE" ] || fail "key elsewhere: not wired: $out"
+reset
+with_app
+mkdir -p "$HOME/.ssh"
+: > "$HOME/.ssh/id_ed25519.pub"
+run
+[ "$(head -n 1 "$HOME/.ssh/config")" = "$INCLUDE" ] || fail "public key only: not wired: $out"
+rm -f "$HOME/.gitconfig"
+
+# Case 28 (COR2, an identity file that cannot be read): it is not empty, and awk says nothing on the terminal.
+if not_root; then
+  reset
+  printf '%s\n' '[user]' '  email = me@example.test' > "$GIT_LOCAL_FILE"
+  chmod 000 "$GIT_LOCAL_FILE"
+  rc=0
+  out="$(bash -c 'source "$1/scripts/utils/onepassword-ssh.sh"; git_local_is_empty "$2"' _ "$ROOT_DIR" "$GIT_LOCAL_FILE" 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] || fail "unreadable git local: reported empty"
+  [ -z "$out" ] || fail "unreadable git local: something reached the terminal: $out"
+  chmod 600 "$GIT_LOCAL_FILE"
+fi
+
 [ "$failures" -eq 0 ] || { echo "onepassword-ssh-test: $failures check(s) failed" >&2; exit 1; }
 echo "onepassword-ssh-test ok"
