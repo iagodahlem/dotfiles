@@ -8,6 +8,7 @@ source "$ROOT_DIR/scripts/utils/os.sh"
 source "$ROOT_DIR/scripts/utils/host.sh"
 source "$ROOT_DIR/scripts/utils/dry-run.sh"
 source "$ROOT_DIR/scripts/utils/ui.sh"
+source "$ROOT_DIR/scripts/utils/onepassword-ssh.sh"
 OS_ID="$(os_id)"
 
 # One row per step, in run order: the name, the variable that skips it, its script and what it does (the text after the name in its header).
@@ -160,7 +161,7 @@ finish() {
   set --
   case "$(ui_outcome dotfiles)" in
     ok | warn)
-      if [ ! -s "$git_local" ]; then
+      if git_local_is_empty "$git_local"; then
         set -- "$@" "config/git/local is empty, so commits here use the default identity: copy config/git/local.example over it and set the email for this machine (docs/new-mac.md)"
       fi
       ;;

@@ -15,6 +15,7 @@ source "$ROOT_DIR/scripts/utils/dry-run.sh"
 source "$ROOT_DIR/scripts/utils/host.sh"
 source "$ROOT_DIR/scripts/utils/ui.sh"
 source "$ROOT_DIR/scripts/utils/zshenv.sh"
+source "$ROOT_DIR/scripts/utils/onepassword-ssh.sh"
 
 # warn_codex_split_state's bash fallback when zsh is missing (see resolved_codex_home below): the one place that
 # computes CODEX_HOME, instead of a second copy of it here
@@ -576,8 +577,11 @@ main() {
   install_gui_env_launchagent
   warn_codex_split_state
 
-  if [ ! -s "$GIT_LOCAL" ]; then
-    if ! is_dry_run; then
+  # after the identity file is settled by the migrations above, before the check below: the signing block it writes goes in that same file
+  setup_onepassword_ssh "$GIT_LOCAL"
+
+  if git_local_is_empty "$GIT_LOCAL"; then
+    if ! is_dry_run && [ ! -e "$GIT_LOCAL" ]; then
       : > "$GIT_LOCAL"
     fi
     echo "config/git/local has no identity yet: commits on this machine use the default identity from config/git/config."
