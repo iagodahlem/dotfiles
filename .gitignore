@@ -13,6 +13,7 @@ config/zsh/local.zshenv
 # host settings the overlays link in, and one identity file per folder mapped in config/git/local
 # (identity-work.example is the tracked template, never a real identity file, so it stays unignored)
 config/git/local
+config/git/local.bak.*
 config/git/host
 config/git/identity-*
 !config/git/identity-*.example

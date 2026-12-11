@@ -58,7 +58,7 @@ Ghostty reads `~/.config/ghostty/config`, a directory link to `config/ghostty/`.
 
 Karabiner-Elements reads `~/.config/karabiner/karabiner.json`, and `~/.config/karabiner` is a directory link to `config/karabiner/` that only a Mac gets, so the remaps come with the links. Karabiner still needs its permissions granted by hand from System Settings on the first launch: Accessibility (Privacy & Security, which also covers Input Monitoring from Karabiner-Elements 16.0.0), the driver extension (Login Items & Extensions), and the background items in General > Login Items. See the [required macOS settings](https://karabiner-elements.pqrs.org/docs/manual/misc/required-macos-settings/).
 
-To rerun part of it, name the steps with `--only` (`./scripts/install.sh --only dotfiles --only shell`), or skip some with the variables `DOTFILES_SKIP_PRIVATE`, `DOTFILES_SKIP_PACKAGES`, `DOTFILES_SKIP_DOTFILES`, `DOTFILES_SKIP_SHELL`, `DOTFILES_SKIP_MISE`, `DOTFILES_SKIP_AI_CLIS`, `DOTFILES_SKIP_NVIM`, `DOTFILES_SKIP_OS_DEFAULTS` and `DOTFILES_SKIP_HOST`. Inside the `dotfiles` step, `DOTFILES_SKIP_ONEPASSWORD_SSH=1` skips the 1Password SSH setup below. `./scripts/install.sh --help` lists the steps. See the README.
+To rerun part of it, name the steps with `--only` (`./scripts/install.sh --only dotfiles --only shell`), or skip some with the variables `DOTFILES_SKIP_PRIVATE`, `DOTFILES_SKIP_PACKAGES`, `DOTFILES_SKIP_DOTFILES`, `DOTFILES_SKIP_SHELL`, `DOTFILES_SKIP_MISE`, `DOTFILES_SKIP_AI_CLIS`, `DOTFILES_SKIP_NVIM`, `DOTFILES_SKIP_OS_DEFAULTS` and `DOTFILES_SKIP_HOST`. Inside the `dotfiles` step, `DOTFILES_SKIP_ONEPASSWORD_SSH=1` skips the 1Password SSH setup below, and `DOTFILES_ONEPASSWORD_SSH=1` opts in to it. `./scripts/install.sh --help` lists the steps. See the README.
 
 ## 3. Restart the shell and verify
 
@@ -78,13 +78,18 @@ mosh --version
 
 ## SSH key in 1Password
 
-When the private key lives only in 1Password, with no key file on this Mac, the `dotfiles` step of the installer wires ssh and git to 1Password's agent. It runs on macOS when `/Applications/1Password.app` exists, so install 1Password first (the Brewfile does, then the step finds it on the same run). It does three things and prints the manual steps at the end:
+When the private key lives only in 1Password, with no key file on this Mac, the `dotfiles` step of the installer can wire ssh and git to 1Password's agent. It never takes over a Mac that already authenticates or signs another way, so it runs on macOS only when BOTH hold:
 
-- Writes `~/.ssh/config.d/1password.conf`: `Host *` with `IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"`. The file is the installer's, rewritten (after a backup) if it differs.
-- Puts `Include config.d/*` as the first line of `~/.ssh/config`. A config that exists is backed up as `config.bak.<timestamp>` and prefixed, never replaced; a missing one is created with mode 600. The Include has to come first, because one below a `Host` block would only apply to that block.
-- Adds a marked block to `config/git/local` that sets `gpg.ssh.program` to `/Applications/1Password.app/Contents/MacOS/op-ssh-sign`. That file is gitignored and per machine, which keeps the tracked git config the same on Linux. What you wrote in it stays as it is, and the block alone does not count as an identity: the installer still reminds you to set the email.
+- `/Applications/1Password.app` exists with `Contents/MacOS/op-ssh-sign` inside, so install 1Password first (the Brewfile does, then the step finds it on the same run).
+- Either `DOTFILES_ONEPASSWORD_SSH=1` is set (the explicit opt-in), or the Mac is safe to take: 1Password's agent socket exists (turn on "Use the SSH agent" below first, then rerun the step), `~/.ssh/config` and every file it includes have no `IdentityAgent` line of your own, and git has no `gpg.ssh.program` set outside the installer's marked block.
 
-Running it again changes nothing. `DOTFILES_SKIP_ONEPASSWORD_SSH=1` skips it, and `./scripts/install.sh --dry-run` shows what it would write.
+Otherwise it prints one line saying why it skipped and how to opt in, and writes nothing. `DOTFILES_SKIP_ONEPASSWORD_SSH=1` is the opt-out and wins over everything. When it runs it does three things and prints the manual steps at the end:
+
+- Writes `~/.ssh/config.d/1password.conf`: `Host *` with `IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"`. The file is the installer's, rewritten if it differs, after a backup that sits in `~/.ssh` as `1password.conf.bak.<timestamp>` (outside `config.d`, so nothing reads it).
+- Puts `Include config.d/1password.conf` as the first line of `~/.ssh/config`. It names that one file, not `config.d/*`, so nothing else in the directory becomes live. A config that exists is backed up as `config.bak.<timestamp>` and prefixed, never replaced; one that already has a global Include loading the snippet, or that is a symlink, is left alone (a symlinked one that lacks the line gets a warning to add it yourself, and nothing is written until you do); a missing one is created with mode 600. The Include has to come first, because one below a `Host` block would only apply to that block.
+- Adds a marked block to `config/git/local` that sets `gpg.ssh.program` to `/Applications/1Password.app/Contents/MacOS/op-ssh-sign`. That file is gitignored and per machine, which keeps the tracked git config the same on Linux. What you wrote in it stays as it is, it is backed up as `local.bak.<timestamp>` before a rewrite, keeps its mode and is written through a link, and the block alone does not count as an identity: the installer still reminds you to set the email. If the begin marker has no exact end marker after it, the installer leaves the file as it is and warns.
+
+It does all three or none, and a failure is a warning that never stops the install. Running it again changes nothing. `./scripts/install.sh --dry-run` shows what it would write. If the app is removed later while the block is still there, the step warns that signing is broken until the block or the app is back.
 
 What the installer cannot do, in this order:
 
@@ -94,7 +99,7 @@ What the installer cannot do, in this order:
 4. On GitHub, under Settings > SSH and GPG keys, add that public key twice: as an authentication key and as a signing key.
 5. Check it with `ssh -T git@github.com`.
 
-Fallback, when 1Password is not on this machine or you want a key file: run `ssh-keygen -t ed25519` and give it a passphrase, set `AddKeysToAgent yes` and `UseKeychain yes` under `Host *` in `~/.ssh/config`, load it once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`, and add the public key to GitHub as an authentication key and a signing key. Without the app the installer writes none of the above, and git signs with `ssh-keygen`, the default `gpg.ssh.program`.
+Fallback, when 1Password is not on this machine or you want a key file: run `ssh-keygen -t ed25519` and give it a passphrase, set `AddKeysToAgent yes` and `UseKeychain yes` under `Host *` in `~/.ssh/config`, load it once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`, and add the public key to GitHub as an authentication key and a signing key. Without the app, with its own agent or signer, or with `DOTFILES_SKIP_ONEPASSWORD_SSH=1`, the installer writes none of the above, and git signs with `ssh-keygen`, the default `gpg.ssh.program`.
 
 ## Machine profile
 
