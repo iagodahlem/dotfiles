@@ -576,7 +576,7 @@ From `config/zsh/.zshenv`, read by every zsh:
 |---|---|
 | `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` | `~/.config`, `~/.local/share`, `~/.local/state`, `~/.cache`; a value already exported wins |
 | `ZDOTDIR` | `$XDG_CONFIG_HOME/zsh` |
-| `PATH` | `/opt/homebrew/bin` and `/home/linuxbrew/.linuxbrew/bin` prepended when the directory exists and is not on `PATH` already, for shells that never read `.zshrc` (ssh commands); the same for mise's shims dir when it exists and `$PNPM_HOME/bin` always |
+| `PATH` | `/usr/local/sbin`, `/usr/local/bin`, Homebrew's `bin` (`/opt/homebrew/bin`, `/home/linuxbrew/.linuxbrew/bin`), `~/.local/bin` and `$DOTFILES_BIN` prepended when the directory exists and is not on `PATH` already, then mise's shims dir when it exists and `$PNPM_HOME/bin` always, and `/snap/bin` appended; front to back: `$PNPM_HOME/bin`, mise's shims, `$DOTFILES_BIN`, `~/.local/bin`, Homebrew's `bin`, `/usr/local/bin`, `/usr/local/sbin`, the `PATH` the shell inherited, `/snap/bin`, so a system tool in `/usr/local/bin` never shadows a shim; all from `.zshenv` so every shell has them (ssh commands, agent subprocesses, git hooks), not only interactive ones |
 | `PNPM_HOME` | `$XDG_DATA_HOME/pnpm` unless already exported; `pnpm add -g` refuses to run while `$PNPM_HOME/bin` is off `PATH`, so that entry is added whether or not the directory exists yet |
 | `DOTFILES` | `~/.dotfiles` unless already exported; `DOTFILES_BIN`, `DOTFILES_CONFIG`, `DOTFILES_ZSH`, `DOTFILES_GIT` and `DOTFILES_OVERLAYS` hang off it |
 | `DOTFILES_HOST` | the short hostname in lower case unless already exported, the name of the host overlay (see Host overlay) |
@@ -597,7 +597,6 @@ From `config/zsh/exports.zsh`:
 | `HISTIGNORE` | patterns kept out of shell history (`ls`, `cd`, `date`, `* --help`) |
 | `LANG` | `en_US.UTF-8` |
 | `EDITOR` | `nvim` |
-| `PATH` | `/usr/local/bin`, `/usr/local/sbin`, `~/.local/bin`, and `$DOTFILES_BIN` prepended; `/snap/bin` appended when present |
 
 From `config/zsh/local.zsh`, sourced last by `bootstrap.zsh` when the file exists (untracked, from `config/zsh/local.zsh.example`):
 
