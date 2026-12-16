@@ -39,7 +39,8 @@ link_zshenv "$home1"
 make_stub_shim "$home1/.local/share/mise/shims"
 out1="$(env -i HOME="$home1" PATH=/usr/bin:/bin zsh -c 'command -v node')" || fail "default case: zsh could not resolve node"
 [ "$out1" = "$home1/.local/share/mise/shims/node" ] || fail "default case: expected the shim on PATH, got: $out1"
-"$out1" | grep -qx stub-node || fail "default case: resolved node did not run the stub"
+stub_out="$("$out1")"
+grep -qx stub-node <<<"$stub_out" || fail "default case: resolved node did not run the stub"
 
 # Case 2: MISE_DATA_DIR overrides the default, same as mise itself honours it.
 home2="$work/override/home"
