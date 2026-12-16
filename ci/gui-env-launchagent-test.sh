@@ -46,20 +46,20 @@ run_case() {
 
 # Case 1: local.zshenv unsets CLAUDE_CONFIG_DIR, so launchd must get unsetenv for it, not setenv to the XDG path.
 output="$(run_case unset 'unset CLAUDE_CONFIG_DIR')"
-echo "$output" | grep -qx 'launchctl unsetenv CLAUDE_CONFIG_DIR' || fail "unset case: expected 'launchctl unsetenv CLAUDE_CONFIG_DIR', got:
+grep -qx 'launchctl unsetenv CLAUDE_CONFIG_DIR' <<<"$output" || fail "unset case: expected 'launchctl unsetenv CLAUDE_CONFIG_DIR', got:
 $output"
-echo "$output" | grep -q '^launchctl setenv CODEX_HOME ' || fail "unset case: expected CODEX_HOME to still be setenv'd, got:
+grep -q '^launchctl setenv CODEX_HOME ' <<<"$output" || fail "unset case: expected CODEX_HOME to still be setenv'd, got:
 $output"
-echo "$output" | grep -q '^launchctl setenv CLAUDE_CONFIG_DIR ' && fail "unset case: CLAUDE_CONFIG_DIR must not be setenv'd, got:
+grep -q '^launchctl setenv CLAUDE_CONFIG_DIR ' <<<"$output" && fail "unset case: CLAUDE_CONFIG_DIR must not be setenv'd, got:
 $output"
 
 # Case 2: no local.zshenv override, so launchd must get setenv to the XDG path .zshenv computes for both vars.
 output="$(run_case set)"
-echo "$output" | grep -q '^launchctl setenv CLAUDE_CONFIG_DIR .*/\.config/claude$' || fail "set case: expected CLAUDE_CONFIG_DIR setenv'd to its XDG path, got:
+grep -q '^launchctl setenv CLAUDE_CONFIG_DIR .*/\.config/claude$' <<<"$output" || fail "set case: expected CLAUDE_CONFIG_DIR setenv'd to its XDG path, got:
 $output"
-echo "$output" | grep -q '^launchctl setenv CODEX_HOME .*/\.local/share/codex$' || fail "set case: expected CODEX_HOME setenv'd to its XDG path, got:
+grep -q '^launchctl setenv CODEX_HOME .*/\.local/share/codex$' <<<"$output" || fail "set case: expected CODEX_HOME setenv'd to its XDG path, got:
 $output"
-echo "$output" | grep -q 'unsetenv' && fail "set case: nothing should be unsetenv'd, got:
+grep -q 'unsetenv' <<<"$output" && fail "set case: nothing should be unsetenv'd, got:
 $output"
 
 echo "gui-env-launchagent-test ok"
