@@ -22,3 +22,6 @@ config/mise/conf.d/
 
 # ~/.config/karabiner links into this repo, so the dated backups Karabiner-Elements writes before it rewrites karabiner.json land in config/karabiner untracked
 config/karabiner/automatic_backups/
+
+# ~/.config/nvim links into this repo, and lazy.nvim rewrites its lock file on every plugin sync on each machine, so it stays untracked
+config/nvim/lazy-lock.json

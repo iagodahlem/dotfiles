@@ -37,7 +37,6 @@ Tracked tasks for dotfiles repo. Updated 2026-12-16.
 - [ ] **Tweak the ghostty config** in `config/ghostty/config`: the scaffold is linked with every key commented out, pick the font, theme and padding.
 - [ ] **Track an atuin config** (`~/.config/atuin/config.toml`) in `config/atuin/` and link it.
 - [ ] **Track a ripgrep config** in `config/ripgrep/` and link it, then set `RIPGREP_CONFIG_PATH="$XDG_CONFIG_HOME/ripgrep/config"` in `config/zsh/.zshenv` (ripgrep reads no file without it).
-- [ ] **Commit `config/nvim/lazy-lock.json`** after the first plugin sync on the personal machine, to pin the plugin versions.
 
 ### Documentation
 
