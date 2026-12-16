@@ -42,6 +42,9 @@ jobs:
       - name: Mise shims on PATH
         run: ci/mise-shims-test.sh
 
+      - name: mise reads .nvmrc and .node-version
+        run: ci/mise-idiomatic-node-test.sh
+
       - name: pnpm global bin on PATH
         run: ci/pnpm-home-test.sh
 

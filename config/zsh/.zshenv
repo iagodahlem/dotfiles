@@ -42,6 +42,10 @@ if [ -d "$mise_shims" ]; then
 fi
 unset mise_shims
 
+# recent mise leaves idiomatic version files (.nvmrc, .node-version) off by default, so a repo that pins node only through one of them would be ignored
+# exported for every shell so agents and hooks resolve the same node as the terminal; keeps a value already exported
+export MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS="${MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS:-node}"
+
 # pnpm from mise sets no PNPM_HOME, and `pnpm add -g` refuses to run while its global bin dir is off PATH (the dir need not exist yet)
 export PNPM_HOME="${PNPM_HOME:-$XDG_DATA_HOME/pnpm}"
 case ":$PATH:" in

@@ -577,6 +577,7 @@ From `config/zsh/.zshenv`, read by every zsh:
 | `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` | `~/.config`, `~/.local/share`, `~/.local/state`, `~/.cache`; a value already exported wins |
 | `ZDOTDIR` | `$XDG_CONFIG_HOME/zsh` |
 | `PATH` | `/opt/homebrew/bin` and `/home/linuxbrew/.linuxbrew/bin` prepended when the directory exists and is not on `PATH` already, for shells that never read `.zshrc` (ssh commands); the same for mise's shims dir when it exists and `$PNPM_HOME/bin` always; then `/usr/local/sbin`, `/usr/local/bin`, `~/.local/bin` and `$DOTFILES_BIN` when they exist (front to back: `$DOTFILES_BIN`, `~/.local/bin`, `/usr/local/bin`, `/usr/local/sbin`), and `/snap/bin` appended, all from `.zshenv` so every shell has them, not only interactive ones |
+| `MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS` | `node` unless already exported, so mise reads `.nvmrc` and `.node-version` for node in every shell (recent mise turns idiomatic version files off by default) |
 | `PNPM_HOME` | `$XDG_DATA_HOME/pnpm` unless already exported; `pnpm add -g` refuses to run while `$PNPM_HOME/bin` is off `PATH`, so that entry is added whether or not the directory exists yet |
 | `DOTFILES` | `~/.dotfiles` unless already exported; `DOTFILES_BIN`, `DOTFILES_CONFIG`, `DOTFILES_ZSH`, `DOTFILES_GIT` and `DOTFILES_OVERLAYS` hang off it |
 | `DOTFILES_HOST` | the short hostname in lower case unless already exported, the name of the host overlay (see Host overlay) |
