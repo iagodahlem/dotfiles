@@ -309,7 +309,7 @@ A headless, always-on host's `install.sh` can call `pmset_never_sleep` from `scr
 
 ### mise (`config/mise/`)
 
-Activated first on shell start. `mise` itself comes from `packages/Brewfile` on macOS, `packages/pacman.txt` on Arch, and `https://mise.run` on the Debian family. `scripts/install-mise.sh` installs the tools below, then runs `corepack enable`. `mise activate zsh`, the shell hook below, runs only for interactive shells; `config/zsh/.zshenv` also puts mise's shims dir on `PATH` for every zsh, so the non-interactive, non-login shells an ssh command, an agent subprocess or a git hook gets (which read only `.zshenv`) still resolve `node`, `pnpm` and the rest. See "Shims vs `mise activate`" in [mise's docs](https://mise.jdx.dev/dev-tools/shims.html).
+Activated first on shell start. `mise` itself comes from `packages/Brewfile` on macOS, `packages/pacman.txt` on Arch, and `https://mise.run` on the Debian family. `scripts/install-mise.sh` installs the tools below, then runs `corepack enable`. `mise activate zsh`, the shell hook below, runs only for interactive shells; `config/zsh/.zshenv` also puts mise's shims dir on `PATH` for every zsh, so the non-interactive, non-login shells an ssh command, an agent subprocess or a git hook gets (which read only `.zshenv`) still resolve `node`, `pnpm` and the rest, and exports `PNPM_HOME` with `$PNPM_HOME/bin` on `PATH`, the directory `pnpm add -g` needs there. See "Shims vs `mise activate`" in [mise's docs](https://mise.jdx.dev/dev-tools/shims.html).
 
 | Tool | Version | Where it is declared |
 |---|---|---|
@@ -576,7 +576,8 @@ From `config/zsh/.zshenv`, read by every zsh:
 |---|---|
 | `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` | `~/.config`, `~/.local/share`, `~/.local/state`, `~/.cache`; a value already exported wins |
 | `ZDOTDIR` | `$XDG_CONFIG_HOME/zsh` |
-| `PATH` | `/opt/homebrew/bin` and `/home/linuxbrew/.linuxbrew/bin` prepended when the directory exists and is not on `PATH` already, for shells that never read `.zshrc` (ssh commands) |
+| `PATH` | `/opt/homebrew/bin` and `/home/linuxbrew/.linuxbrew/bin` prepended when the directory exists and is not on `PATH` already, for shells that never read `.zshrc` (ssh commands); the same for mise's shims dir when it exists and `$PNPM_HOME/bin` always |
+| `PNPM_HOME` | `$XDG_DATA_HOME/pnpm` unless already exported; `pnpm add -g` refuses to run while `$PNPM_HOME/bin` is off `PATH`, so that entry is added whether or not the directory exists yet |
 | `DOTFILES` | `~/.dotfiles` unless already exported; `DOTFILES_BIN`, `DOTFILES_CONFIG`, `DOTFILES_ZSH`, `DOTFILES_GIT` and `DOTFILES_OVERLAYS` hang off it |
 | `DOTFILES_HOST` | the short hostname in lower case unless already exported, the name of the host overlay (see Host overlay) |
 | `DOTFILES_PRIVATE` | `~/.machines` unless already exported, the checkout of the private overlays repo |
