@@ -57,6 +57,24 @@ export DOTFILES_ZSH="$DOTFILES_CONFIG/zsh"
 export DOTFILES_GIT="$DOTFILES_CONFIG/git"
 export DOTFILES_OVERLAYS="$DOTFILES/overlays"
 
+# the user's own bins, for the shells that never read .zshrc too (an agent subprocess, an ssh command, a git hook, a script), which would otherwise miss ~/.local/bin (where scripts/install-ai-clis.sh puts claude and codex) and $DOTFILES_BIN
+# each is prepended only when the directory exists and is not on PATH yet, listed last to first so the front-to-back order is $DOTFILES_BIN, ~/.local/bin, /usr/local/bin, /usr/local/sbin
+for user_bin in /usr/local/sbin /usr/local/bin "$HOME/.local/bin" "$DOTFILES_BIN"; do
+  if [ -d "$user_bin" ]; then
+    case ":$PATH:" in
+      *":$user_bin:"*) ;;
+      *) export PATH="$user_bin:$PATH" ;;
+    esac
+  fi
+done
+unset user_bin
+if [ -d /snap/bin ]; then
+  case ":$PATH:" in
+    *":/snap/bin:"*) ;;
+    *) export PATH="$PATH:/snap/bin" ;;
+  esac
+fi
+
 # a checkout of the private repo that holds the per-machine overlays, <name>/dotfiles/ in it being the overlay of one machine (overlays/README.md)
 # scripts/install-private.sh clones it when DOTFILES_PRIVATE_REPO is set
 export DOTFILES_PRIVATE="${DOTFILES_PRIVATE:-$HOME/.machines}"

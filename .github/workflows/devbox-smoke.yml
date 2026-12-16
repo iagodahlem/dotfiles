@@ -45,6 +45,9 @@ jobs:
       - name: pnpm global bin on PATH
         run: ci/pnpm-home-test.sh
 
+      - name: User bins on PATH
+        run: ci/user-bin-path-test.sh
+
       - name: Brew skip file
         run: ci/brew-skip-test.sh
 
