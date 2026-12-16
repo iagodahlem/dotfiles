@@ -42,6 +42,13 @@ if [ -d "$mise_shims" ]; then
 fi
 unset mise_shims
 
+# pnpm from mise sets no PNPM_HOME, and `pnpm add -g` refuses to run while its global bin dir is off PATH (the dir need not exist yet)
+export PNPM_HOME="${PNPM_HOME:-$XDG_DATA_HOME/pnpm}"
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+
 # dotfiles
 export DOTFILES="${DOTFILES:-$HOME/.dotfiles}"
 export DOTFILES_BIN="$DOTFILES/bin"
