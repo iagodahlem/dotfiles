@@ -3,9 +3,12 @@
 # An app that already exists outside Homebrew is skipped and the bundle keeps going.
 
 # --- CLI core ---
+brew "bash"           # bash 4+ for portable agent scripts (macOS ships 3.2)
 brew "bat"            # cat with syntax highlighting
+brew "coreutils"      # GNU date, stat and timeout for portable agent scripts, not on PATH
 brew "eza"            # ls replacement
 brew "fd"             # find replacement
+brew "flock"          # file locking for portable agent scripts
 brew "fzf"            # fuzzy finder
 brew "jq"
 brew "less"

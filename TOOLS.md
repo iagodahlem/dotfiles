@@ -56,20 +56,23 @@ Use this to compare against your system and spot what's missing.
 
 ### macOS (Homebrew)
 
-`packages/Brewfile` (52 entries) is applied with `brew bundle` on every Mac. `brew bundle` skips an app that already exists outside Homebrew and keeps going. The `Brewfile` in the host overlay of this machine, when it has one (see Host overlay below), is applied on top of it.
+`packages/Brewfile` (55 entries) is applied with `brew bundle` on every Mac. `brew bundle` skips an app that already exists outside Homebrew and keeps going. The `Brewfile` in the host overlay of this machine, when it has one (see Host overlay below), is applied on top of it.
 
-**Formulae** (25):
+**Formulae** (28):
 
 | Package | Description |
 |---|---|
 | atuin | shell history search and sync |
+| bash | bash 4+ for portable agent scripts (macOS ships 3.2) |
 | bat | cat clone with syntax highlighting |
+| coreutils | GNU date, stat and timeout for portable agent scripts, installed with a g prefix and not on PATH |
 | btop | system monitor |
 | ctop | container metrics |
 | duf | disk usage utility |
 | eza | modern ls replacement |
 | fastfetch | system info display |
 | fd | find replacement |
+| flock | file locking for portable agent scripts |
 | fzf | fuzzy finder |
 | gh | GitHub CLI |
 | git | version control |
