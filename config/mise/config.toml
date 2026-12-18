@@ -1,7 +1,7 @@
 # Global mise config, linked to ~/.config/mise/config.toml by scripts/install-dotfiles.sh.
 # scripts/install-mise.sh installs node, pnpm and bun from here; the go and rust pins wait for an explicit `mise install`.
 # Ruby has no global pin here; each project pins its own Ruby.
-# Keep the values one line each, install-mise.sh reads this table line by line.
+# Keep the values one line each, install-mise.sh reads the [tools] table line by line.
 
 [tools]
 node = "lts"
@@ -9,3 +9,7 @@ pnpm = "latest"
 bun = "latest"
 go = "1.27.3"
 rust = "1.99.1"
+
+[settings]
+# mise exports GOBIN as the installed version's bin dir, so `go install` tools vanish with each Go upgrade and `$(go env GOPATH)/bin/<tool>` misses them; unset, they land in $GOPATH/bin (config/zsh/.zshenv)
+go_set_gobin = false
