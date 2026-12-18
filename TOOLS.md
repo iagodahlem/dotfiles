@@ -43,6 +43,8 @@ Use this to compare against your system and spot what's missing.
 | bun | `config/mise/config.toml` (`bun = "latest"`), installed by mise | the binary under `~/.local/share/mise/installs/bun/`; the package cache is still `~/.bun/install/cache`, an open item in `TASKS.md` (`BUN_INSTALL_CACHE_DIR` would move it) | `XDG_DATA_HOME` for the binary, none for the cache |
 | cargo | none | `~/.local/share/cargo` | `CARGO_HOME` |
 | rustup | none | `~/.local/share/rustup` | `RUSTUP_HOME` |
+| go data (`go install` binaries, `$GOPATH`) | none | `~/.local/share/go` | `GOPATH` |
+| go module and build caches | none | `~/.cache/go/mod`, `~/.cache/go/build` | `GOMODCACHE`, `GOCACHE` |
 | npm user config | none, untracked | `~/.config/npm/npmrc` | `NPM_CONFIG_USERCONFIG` |
 | npm cache | none | `~/.cache/npm` | `NPM_CONFIG_CACHE` |
 | claude | `config/claude/settings.json` | `~/.config/claude` (settings linked from the checkout, history, plugins and `.claude.json` are state kept out of it) | `CLAUDE_CONFIG_DIR` |
@@ -319,7 +321,7 @@ Activated first on shell start. `mise` itself comes from `packages/Brewfile` on 
 | node | lts | `config/mise/config.toml` |
 | pnpm | latest | `config/mise/config.toml` |
 | bun | latest | `config/mise/config.toml` |
-| go | 1.27.3 | `config/mise/config.toml` (not installed by the installer) |
+| go | 1.27.3 | `config/mise/config.toml` (not installed by the installer; the file's `[settings]` sets `go_set_gobin = false`, see `GOPATH` below) |
 | rust | 1.99.1 | `config/mise/config.toml` (not installed by the installer) |
 | atuin | latest | Debian family only, `config/mise/conf.d/apt-gaps.toml` (gitignored, reached as `~/.config/mise/conf.d/apt-gaps.toml`) written by `scripts/install-mise.sh` |
 | github:dalance/procs | latest | Debian family only, same fragment (`procs`) |
@@ -579,7 +581,7 @@ From `config/zsh/.zshenv`, read by every zsh:
 |---|---|
 | `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` | `~/.config`, `~/.local/share`, `~/.local/state`, `~/.cache`; a value already exported wins |
 | `ZDOTDIR` | `$XDG_CONFIG_HOME/zsh` |
-| `PATH` | `/usr/local/sbin`, `/usr/local/bin`, Homebrew's `bin` (`/opt/homebrew/bin`, `/home/linuxbrew/.linuxbrew/bin`), `~/.local/bin` and `$DOTFILES_BIN` prepended when the directory exists and is not on `PATH` already, then mise's shims dir when it exists and `$PNPM_HOME/bin` always, and `/snap/bin` appended; front to back: `$PNPM_HOME/bin`, mise's shims, `$DOTFILES_BIN`, `~/.local/bin`, Homebrew's `bin`, `/usr/local/bin`, `/usr/local/sbin`, the `PATH` the shell inherited, `/snap/bin`, so a system tool in `/usr/local/bin` never shadows a shim; all from `.zshenv` so every shell has them (ssh commands, agent subprocesses, git hooks), not only interactive ones |
+| `PATH` | `/usr/local/sbin`, `/usr/local/bin`, Homebrew's `bin` (`/opt/homebrew/bin`, `/home/linuxbrew/.linuxbrew/bin`), `~/.local/bin` and `$DOTFILES_BIN` prepended when the directory exists and is not on `PATH` already, then mise's shims dir when it exists and `$PNPM_HOME/bin` always, and `/snap/bin` and `$GOPATH/bin` appended; front to back: `$PNPM_HOME/bin`, mise's shims, `$DOTFILES_BIN`, `~/.local/bin`, Homebrew's `bin`, `/usr/local/bin`, `/usr/local/sbin`, the `PATH` the shell inherited, `/snap/bin`, `$GOPATH/bin`, so a system tool in `/usr/local/bin` never shadows a shim; all from `.zshenv` so every shell has them (ssh commands, agent subprocesses, git hooks), not only interactive ones |
 | `MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS` | `node` unless already exported, so mise reads `.nvmrc` and `.node-version` for node in every shell (recent mise turns idiomatic version files off by default) |
 | `PNPM_HOME` | `$XDG_DATA_HOME/pnpm` unless already exported; `pnpm add -g` refuses to run while `$PNPM_HOME/bin` is off `PATH`, so that entry is added whether or not the directory exists yet |
 | `DOTFILES` | `~/.dotfiles` unless already exported; `DOTFILES_BIN`, `DOTFILES_CONFIG`, `DOTFILES_ZSH`, `DOTFILES_GIT` and `DOTFILES_OVERLAYS` hang off it |
@@ -587,6 +589,7 @@ From `config/zsh/.zshenv`, read by every zsh:
 | `DOTFILES_PRIVATE` | `~/.machines` unless already exported, the checkout of the private overlays repo |
 | `ZSH`, `ZSH_CUSTOM` | `$XDG_DATA_HOME/oh-my-zsh`, `$XDG_DATA_HOME/oh-my-zsh-custom` |
 | `CARGO_HOME`, `RUSTUP_HOME` | `$XDG_DATA_HOME/cargo`, `$XDG_DATA_HOME/rustup` |
+| `GOPATH`, `GOMODCACHE`, `GOCACHE` | `$XDG_DATA_HOME/go`, `$XDG_CACHE_HOME/go/mod`, `$XDG_CACHE_HOME/go/build` (the two caches can be rebuilt, so they sit in the cache dir); `$GOPATH/bin` is appended to `PATH`, whether or not it exists yet. `GOBIN` stays unset: mise would export its per-version bin dir, so `config/mise/config.toml` sets `go_set_gobin = false` and `go install` writes to `$GOPATH/bin` |
 | `NPM_CONFIG_USERCONFIG`, `NPM_CONFIG_CACHE` | `$XDG_CONFIG_HOME/npm/npmrc`, `$XDG_CACHE_HOME/npm` |
 | `TMUX_PLUGIN_MANAGER_PATH` | `$XDG_DATA_HOME/tmux/plugins` |
 | `ZSHZ_DATA` | `$XDG_DATA_HOME/z/data`, the z plugin's database (the plugin creates the directory) |

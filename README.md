@@ -101,7 +101,7 @@ Setting up a new machine? See [`docs/new-mac.md`](docs/new-mac.md) for the exact
 
 See [`docs/shell-startup.md`](docs/shell-startup.md) for the full chain from zsh start to the prompt, a diagram, overlay resolution, precedence and the installer, all in one place.
 
-`~/.zshenv` is the only dotfile in `$HOME`. It is a link to `config/zsh/.zshenv`, which sets the XDG base directories (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, keeping any value already exported), points `ZDOTDIR` at `~/.config/zsh`, and redirects the tools that ignore XDG on their own (oh-my-zsh, cargo, rustup, npm, the tmux plugin manager, the z plugin, claude, codex and gemini). It also puts Homebrew's `bin` directory on `PATH` when it exists (`/opt/homebrew/bin`, `/home/linuxbrew/.linuxbrew/bin`), because ssh runs a command such as `mosh-server`, `scp` or git over ssh in a non-interactive shell that reads only this file, and `config/brew/init.zsh` (the full `brew shellenv`) is for interactive shells only. For the same shells it exports `PNPM_HOME` (`$XDG_DATA_HOME/pnpm` unless already set) and puts `$PNPM_HOME/bin` on `PATH`, which `pnpm add -g` requires even before that directory exists. zsh reads `ZDOTDIR` only after `/etc/zshenv`, which is why that one file cannot move.
+`~/.zshenv` is the only dotfile in `$HOME`. It is a link to `config/zsh/.zshenv`, which sets the XDG base directories (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, keeping any value already exported), points `ZDOTDIR` at `~/.config/zsh`, and redirects the tools that ignore XDG on their own (oh-my-zsh, cargo, rustup, go, npm, the tmux plugin manager, the z plugin, claude, codex and gemini). It also puts Homebrew's `bin` directory on `PATH` when it exists (`/opt/homebrew/bin`, `/home/linuxbrew/.linuxbrew/bin`), because ssh runs a command such as `mosh-server`, `scp` or git over ssh in a non-interactive shell that reads only this file, and `config/brew/init.zsh` (the full `brew shellenv`) is for interactive shells only. For the same shells it exports `PNPM_HOME` (`$XDG_DATA_HOME/pnpm` unless already set) and puts `$PNPM_HOME/bin` on `PATH`, which `pnpm add -g` requires even before that directory exists. zsh reads `ZDOTDIR` only after `/etc/zshenv`, which is why that one file cannot move.
 
 Everything else lives under `~/.config`, with one exception below, linked from `config/` by the table in `config/links`:
 
@@ -164,6 +164,9 @@ ls -l "$XDG_STATE_HOME/zsh/history" && rm -rf ~/.zsh_history ~/.zsh_sessions
 # z, and the npm cache, which is rebuilt as it is used
 mkdir -p "$XDG_DATA_HOME/z" && mv ~/.z "$ZSHZ_DATA" && rm -f ~/.z.lock
 rm -rf ~/.npm
+
+# go: the old module cache is rebuilt on demand and its files are read-only, so clear it through go before removing ~/go (a plain rm -rf stops on them); a tool `go install` put in ~/go/bin, or in mise's per-version bin directory, has to be installed again, it lands in "$GOPATH/bin" now
+GOMODCACHE=~/go/pkg/mod go clean -modcache && rm -rf ~/go
 
 # claude, with the file next to its directory
 mv ~/.claude "$CLAUDE_CONFIG_DIR" && mv ~/.claude.json "$CLAUDE_CONFIG_DIR/.claude.json"

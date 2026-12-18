@@ -92,6 +92,15 @@ export ZSH_CUSTOM="$XDG_DATA_HOME/oh-my-zsh-custom"
 # tools that ignore XDG on their own
 export CARGO_HOME="$XDG_DATA_HOME/cargo"
 export RUSTUP_HOME="$XDG_DATA_HOME/rustup"
+# go: the module and build caches can be rebuilt, so they live under the cache dir; GOBIN stays unset (config/mise/config.toml turns off mise's per-version one) so `go install` writes to $GOPATH/bin
+export GOPATH="$XDG_DATA_HOME/go"
+export GOMODCACHE="$XDG_CACHE_HOME/go/mod"
+export GOCACHE="$XDG_CACHE_HOME/go/build"
+# last on PATH, as `go install`ed tools always were; added whether or not the directory exists yet, so the first install is found without a new shell
+case ":$PATH:" in
+  *":$GOPATH/bin:"*) ;;
+  *) export PATH="$PATH:$GOPATH/bin" ;;
+esac
 export NPM_CONFIG_USERCONFIG="$XDG_CONFIG_HOME/npm/npmrc"
 export NPM_CONFIG_CACHE="$XDG_CACHE_HOME/npm"
 export TMUX_PLUGIN_MANAGER_PATH="$XDG_DATA_HOME/tmux/plugins"
